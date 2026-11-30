@@ -1,7 +1,7 @@
 /* Service worker: keeps the app working without internet.
    - The page and its files are cached; the latest version is fetched when online.
    - Data is NOT cached here: the page keeps it in IndexedDB and syncs via /api/sync. */
-const CACHE = 'ts-tailor-v1';
+const CACHE = 'ts-tailor-v2';
 const SHELL = ['/', '/static/css/app.css', '/static/js/app.js', '/manifest.webmanifest',
                '/static/icons/icon-192.png', '/static/icons/icon-512.png'];
 

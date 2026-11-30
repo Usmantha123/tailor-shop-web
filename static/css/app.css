@@ -146,8 +146,9 @@ input.red   { background: var(--red-soft); color: var(--red); font-weight: 700; 
 .col h3 { text-align: center; color: var(--green); font-size: 21px; font-weight: 700; margin-bottom: 4px; }
 
 .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.row label { width: 78px; flex: none; font-size: 17px; white-space: nowrap; }
-.col.wide .row label { width: 88px; }
+.row label { min-width: 78px; flex: none; font-size: 17px; white-space: nowrap; }
+.col.wide .row label { min-width: 92px; }
+.row input { min-width: 0; flex: 1; }
 
 .radios { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; padding-right: 8px; }
 .radios label, .ck { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 17px; white-space: nowrap; }
@@ -233,6 +234,48 @@ table.list select { height: 30px; font-size: 14px; width: 110px; }
     .slip .tags { font-size: 13px; }
     .slip .foot { border-top: 1px dashed #000; margin-top: 6px; padding-top: 4px; text-align: center; font-size: 12px; }
 }
+
+/* =====================================================================
+   NASTALEEQ SPACING FIX
+   Nastaleeq letters go far above and below the normal line, so every box
+   that shows Urdu text gets a taller line and more height. Without this the
+   text spills out of labels, buttons and dropdowns and overlaps its neighbours.
+   ===================================================================== */
+label, h2, h3, .mini, .order-tag, .sync, .chips button, .ac-item, .ac-empty,
+.list-head h2, table.list th, table.list td, .list-foot, .toast {
+    line-height: 2.4;
+}
+.row, .money .mrow { min-height: 46px; margin-bottom: 4px; }
+.ck { min-height: 40px; margin-bottom: 2px; }
+.radios label { min-height: 40px; }
+.col h3 { line-height: 2.4; margin-bottom: 6px; }
+
+/* Urdu inside input boxes / dropdowns */
+input, select { height: 40px; }
+input:not(.n), select { line-height: 2; padding-top: 0; padding-bottom: 0; }
+.money input { height: 40px; }
+.money select, table.list select { height: 44px; font-size: 16px; line-height: 2.2; }
+table.list select { height: 38px; font-size: 15px; }
+
+/* Buttons: tall enough for Urdu, text centred */
+.btn {
+    height: auto; min-height: 50px;
+    padding: 2px 18px 8px;
+    line-height: 2.2;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.tbtn { height: auto; min-height: 32px; line-height: 2; padding-bottom: 3px; }
+.x { line-height: 1; font-family: var(--num); }
+
+/* Refresh button: icon font, perfectly centred */
+.btn-refresh {
+    font-family: var(--num); line-height: 1; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+
+/* Top-left counters */
+.box-num .mini { line-height: 2.2; }
+.box-num .mini b { font-family: var(--num); }
 
 /* ---------------- Smaller screens (tablet / phone) ---------------- */
 @media (max-width: 1100px) {
