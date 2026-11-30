@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ shop_name }} — شلوار قمیض</title>
+    <meta name="theme-color" content="#0F5C4D">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <!-- Fallback Urdu font (cached for offline). Jameel Noori Nastaleeq is used first if available. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap">
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+    <!-- ================= TOP BAR: number, totals, search ================= -->
+    <header class="topbar">
+        <div class="box-num">
+            <div class="cust-no" id="custNoDisplay">—</div>
+            <div class="mini">باقی آرڈرز = <b class="n" id="pendingCount">0</b></div>
+            <div class="mini">کل گاہک = <b class="n" id="customerCount">0</b></div>
+        </div>
+
+        <div class="search-group">
+            <label for="searchNumber">نمبر سے تلاش کریں</label>
+            <input id="searchNumber" class="n search-num" placeholder="H101" autocomplete="off">
+        </div>
+
+        <div class="search-group grow">
+            <label for="searchText">نام اور موبائل نمبر سے تلاش کریں</label>
+            <div class="ac-wrap">
+                <input id="searchText" autocomplete="off" placeholder="نام یا 0300…">
+                <div class="ac-list" id="searchResults"></div>
+            </div>
+        </div>
+
+        <div class="sync" id="syncStatus" title="انٹرنیٹ ملتے ہی ڈیٹا خود محفوظ ہو جاتا ہے">…</div>
+    </header>
+
+    <!-- ================= CUSTOMER ROW ================= -->
+    <section class="cust-row">
+        <div class="fld"><label for="name">نام</label><input id="name" autocomplete="off"></div>
+        <div class="fld"><label for="phone">فون نمبر</label><input id="phone" class="n" inputmode="tel" autocomplete="off"></div>
+        <div class="fld grow"><label for="address">پتہ</label><input id="address" autocomplete="off"></div>
+        <div class="order-tag" id="orderTag">نیا آرڈر</div>
+    </section>
+
+    <div class="main">
+        <!-- ================= MEASUREMENTS PANEL ================= -->
+        <section class="panel measure">
+            <div class="col" id="colShirt"><h3>قمیض</h3></div>
+            <div class="col" id="colShalwar">
+                <h3>شلوار</h3>
+                <div class="radios">
+                    <label><input type="radio" name="daaman_type" value="گول" checked> دامن گول</label>
+                    <label><input type="radio" name="daaman_type" value="سیدھا"> دامن سیدھا</label>
+                </div>
+            </div>
+            <div class="col wide" id="colDesign"><h3>ڈیزائن</h3></div>
+            <div class="col checks" id="colChecksB"><h3>&nbsp;</h3></div>
+            <div class="col checks" id="colChecksA"><h3>&nbsp;</h3></div>
+            <button type="button" class="btn-refresh" id="btnNew" title="نیا فارم (نیا گاہک)">⟳</button>
+        </section>
+
+        <!-- ================= MONEY + DATES PANEL ================= -->
+        <section class="panel money">
+            <div class="mrow"><label for="suit_count">سوٹ تعداد</label><input id="suit_count" class="n" inputmode="numeric"></div>
+            <div class="mrow"><label for="cloth_amount">کپڑا رقم</label><input id="cloth_amount" class="n" inputmode="numeric"></div>
+            <div class="mrow"><label for="stitching_amount">سلائی رقم</label><input id="stitching_amount" class="n green" inputmode="numeric"></div>
+            <div class="mrow"><label for="price">کل رقم</label><input id="price" class="n" readonly tabindex="-1"></div>
+            <div class="mrow"><label for="advance">جمع رقم</label><input id="advance" class="n green" inputmode="numeric"></div>
+            <div class="mrow"><label for="balance">باقی رقم</label><input id="balance" class="n red" readonly tabindex="-1"></div>
+            <div class="mrow"><label for="order_date">سوٹ رسید</label><input id="order_date" type="date" class="n"></div>
+            <div class="mrow"><label for="due_date">سوٹ واپسی</label><input id="due_date" type="date" class="n"></div>
+            <div class="mrow"><label for="status">حالت</label>
+                <select id="status">
+                    <option value="زیر تکمیل">زیر تکمیل</option>
+                    <option value="تیار">تیار</option>
+                    <option value="ترسیل شدہ">ترسیل شدہ</option>
+                </select>
+            </div>
+        </section>
+    </div>
+
+    <!-- ================= ACTION BUTTONS ================= -->
+    <footer class="actions">
+        <button type="button" class="btn b-red" id="btnClose">ختم کریں</button>
+        <button type="button" class="btn b-green" id="btnSave">محفوظ کریں</button>
+        <button type="button" class="btn b-blue" id="btnPrint">پرچی نکالیں</button>
+        <button type="button" class="btn b-wa" id="btnWhatsApp">واٹس ایپ</button>
+        <button type="button" class="btn b-dark" id="btnList">لسٹ</button>
+    </footer>
+</div>
+
+<!-- ================= LIST (لسٹ) ================= -->
+<div class="overlay" id="listOverlay">
+    <div class="list-box">
+        <div class="list-head">
+            <h2>آرڈرز کی لسٹ</h2>
+            <input id="listSearch" placeholder="نام، فون یا نمبر سے تلاش…" autocomplete="off">
+            <button type="button" class="x" id="listClose" title="بند کریں">✕</button>
+        </div>
+        <div class="chips" id="listChips">
+            <button type="button" data-f="all" class="on">سب</button>
+            <button type="button" data-f="today">آج کی واپسی</button>
+            <button type="button" data-f="زیر تکمیل">زیر تکمیل</button>
+            <button type="button" data-f="تیار">تیار</button>
+            <button type="button" data-f="ترسیل شدہ">ترسیل شدہ</button>
+        </div>
+        <div class="table-wrap">
+            <table class="list">
+                <thead><tr>
+                    <th>نمبر</th><th>نام</th><th>فون</th><th>رسید</th><th>واپسی</th><th>باقی</th><th>حالت</th><th></th>
+                </tr></thead>
+                <tbody id="listBody"></tbody>
+            </table>
+        </div>
+        <div class="list-foot" id="listFoot"></div>
+    </div>
+</div>
+
+<!-- ================= PRINTABLE SLIP (only visible when printing) ================= -->
+<div id="slip" class="slip"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>window.SHOP_NAME = {{ shop_name|tojson }};</script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

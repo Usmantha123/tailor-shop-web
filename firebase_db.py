@@ -344,6 +344,58 @@ def search_customers_live(query=""):
     return results
 
 # ==============================================================================
+# Offline Sync Helpers (used by the single-page offline app)
+# ==============================================================================
+
+SYNC_COLLECTIONS = ("customers", "orders")
+
+def server_now():
+    """UTC timestamp string used as the sync clock. Same format everywhere so strings compare correctly."""
+    from datetime import timezone
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+def upsert_documents(collection_name, records, stamp):
+    """Write client records (each has an 'id'). Records are merged, never blindly replaced."""
+    if not is_initialized or db is None:
+        raise RuntimeError(init_error or "Firestore not connected.")
+    if collection_name not in SYNC_COLLECTIONS:
+        raise ValueError("Unknown collection")
+
+    written = 0
+    batch = db.batch()
+    pending = 0
+    for rec in records:
+        doc_id = str(rec.get("id") or "").strip()
+        if not doc_id or "/" in doc_id:
+            continue
+        data = {k: v for k, v in rec.items() if k not in ("id", "_dirty", "_ver")}
+        data["updated_at"] = stamp
+        batch.set(db.collection(collection_name).document(doc_id), data, merge=True)
+        written += 1
+        pending += 1
+        if pending >= 400:
+            batch.commit()
+            batch = db.batch()
+            pending = 0
+    if pending:
+        batch.commit()
+    return written
+
+def get_changed_since(collection_name, since=None):
+    """All docs when since is empty, otherwise only docs whose updated_at is newer than since."""
+    if not is_initialized or db is None:
+        raise RuntimeError(init_error or "Firestore not connected.")
+    query = db.collection(collection_name)
+    if since:
+        query = query.where("updated_at", ">", since)
+    results = []
+    for doc in query.stream():
+        data = doc.to_dict()
+        data["id"] = doc.id
+        results.append(data)
+    return results
+
+# ==============================================================================
 # Business Analytics & Statistics Helpers for App
 # ==============================================================================
 
@@ -391,13 +443,17 @@ def get_reports_data():
     total_customers = len(customers)
     total_orders = len(orders)
     
-    pending_count = sum(1 for o in orders if o.get("status") == "Pending")
-    in_progress_count = sum(1 for o in orders if o.get("status") == "In Progress")
-    ready_count = sum(1 for o in orders if o.get("status") == "Ready")
-    delivered_count = sum(1 for o in orders if o.get("status") == "Delivered")
-    cancelled_count = sum(1 for o in orders if o.get("status") == "Cancelled")
+    # Statuses are saved in Urdu by the app; older records may use English.
+    def count(*names):
+        return sum(1 for o in orders if o.get("status") in names)
 
-    total_revenue = sum(float(o.get("price", 0)) for o in orders)
+    pending_count = count("Pending")
+    in_progress_count = count("زیر تکمیل", "In Progress")
+    ready_count = count("تیار", "Ready")
+    delivered_count = count("ترسیل شدہ", "Delivered")
+    cancelled_count = count("Cancelled")
+
+    total_revenue = sum(float(o.get("price") or 0) for o in orders)
 
     return {
         "total_customers": total_customers,
